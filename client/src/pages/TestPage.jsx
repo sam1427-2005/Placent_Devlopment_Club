@@ -39,10 +39,8 @@ export default function TestPage() {
       studentEmail: localStorage.getItem("studentEmail") || "student@gmail.com",
       branch: localStorage.getItem("studentBranch") || "Not Provided",
       year: localStorage.getItem("studentYear") || "Not Provided",
-
       testId: id,
       testTitle,
-
       score: finalScore,
       totalQuestions: questions.length,
       warnings: finalWarnings,
@@ -68,10 +66,13 @@ export default function TestPage() {
     alert(`Warning ${newWarnings}/5`)
 
     if (newWarnings >= 5) {
-      alert("Test Auto Submitted")
-      await submitResult(score, newWarnings)
-      setShowResult(true)
+      alert("Warning limit reached. Please stay on the test screen.")
+      return
     }
+  }
+
+  const enterFullScreen = () => {
+    document.documentElement.requestFullscreen().catch(() => {})
   }
 
   useEffect(() => {
@@ -124,28 +125,11 @@ export default function TestPage() {
   }, [warnings, showResult, questions.length])
 
   useEffect(() => {
-    const handleResize = () => {
-      if (
-        !showResult &&
-        questions.length > 0 &&
-        (window.innerWidth < 1000 || window.innerHeight < 600)
-      ) {
-        giveWarning()
-      }
-    }
-
-    window.addEventListener("resize", handleResize)
-
-    return () => {
-      window.removeEventListener("resize", handleResize)
-    }
-  }, [warnings, showResult, questions.length])
-
-  useEffect(() => {
     const detectDevTools = setInterval(() => {
       if (
         !showResult &&
         questions.length > 0 &&
+        window.innerWidth >= 768 &&
         (window.outerWidth - window.innerWidth > 160 ||
           window.outerHeight - window.innerHeight > 160)
       ) {
@@ -193,16 +177,16 @@ export default function TestPage() {
 
   if (loading) {
     return (
-      <section className="min-h-screen bg-[#020617] text-white flex items-center justify-center">
-        <h1 className="text-4xl font-black">Loading Test...</h1>
+      <section className="min-h-screen bg-[#020617] text-white flex items-center justify-center px-4">
+        <h1 className="text-3xl md:text-4xl font-black">Loading Test...</h1>
       </section>
     )
   }
 
   if (questions.length === 0) {
     return (
-      <section className="min-h-screen bg-[#020617] text-white flex items-center justify-center">
-        <h1 className="text-4xl font-black text-red-400">
+      <section className="min-h-screen bg-[#020617] text-white flex items-center justify-center px-4">
+        <h1 className="text-3xl md:text-4xl font-black text-red-400">
           No Questions Found
         </h1>
       </section>
@@ -210,52 +194,63 @@ export default function TestPage() {
   }
 
   return (
-    <section className="min-h-screen bg-[#020617] text-white px-6 py-32">
-      <div className="max-w-4xl mx-auto bg-white/5 border border-white/10 rounded-[32px] p-10 backdrop-blur-xl">
-        <div className="flex items-center justify-between mb-10">
-          <h1 className="text-5xl font-black">{testTitle}</h1>
+    <section className="min-h-screen bg-[#020617] text-white px-4 py-6 md:px-6 md:py-20">
+      <div className="max-w-4xl mx-auto bg-white/5 border border-white/10 rounded-2xl md:rounded-[32px] p-4 md:p-10 backdrop-blur-xl">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5 mb-8 md:mb-10">
+          <div>
+            <h1 className="text-2xl md:text-5xl font-black leading-tight">
+              {testTitle}
+            </h1>
 
-          <div className="text-right">
-            <p className="text-red-400 font-bold text-2xl">
+            <p className="text-slate-400 mt-2 text-sm md:text-base">
+              Question {currentQuestion + 1} of {questions.length}
+            </p>
+          </div>
+
+          <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-4 text-left md:text-right">
+            <p className="text-red-400 font-bold text-2xl md:text-3xl">
               {minutes}:{seconds < 10 ? `0${seconds}` : seconds}
             </p>
 
-            <p className="text-yellow-400 font-semibold">
+            <p className="text-yellow-400 font-semibold text-sm md:text-base">
               Warnings: {warnings}/5
             </p>
+
+            <button
+              onClick={enterFullScreen}
+              className="mt-3 bg-cyan-400 hover:bg-cyan-300 text-slate-950 px-4 py-2 rounded-xl font-bold text-sm"
+            >
+              Full Screen
+            </button>
           </div>
         </div>
 
         {showResult ? (
-          <div className="text-center py-20">
-            <h2 className="text-5xl font-black text-cyan-400 mb-8">
+          <div className="text-center py-12 md:py-20">
+            <h2 className="text-3xl md:text-5xl font-black text-cyan-400 mb-6 md:mb-8">
               Test Submitted
             </h2>
 
-            <p className="text-7xl font-black mb-6">
+            <p className="text-5xl md:text-7xl font-black mb-6">
               {score} / {questions.length}
             </p>
 
-            <p className="text-slate-400 text-xl">
+            <p className="text-slate-400 text-base md:text-xl">
               Your test has been completed successfully.
             </p>
           </div>
         ) : (
           <div>
-            <p className="text-slate-400 mb-5">
-              Question {currentQuestion + 1} of {questions.length}
-            </p>
-
-            <h2 className="text-3xl font-bold mb-10">
+            <h2 className="text-xl md:text-3xl font-bold mb-8 leading-relaxed">
               {questions[currentQuestion].question}
             </h2>
 
-            <div className="grid gap-5">
+            <div className="grid gap-4 md:gap-5">
               {questions[currentQuestion].options.map((option, index) => (
                 <button
                   key={index}
                   onClick={() => handleAnswer(option)}
-                  className="bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 transition-all duration-300 p-5 rounded-2xl text-left font-semibold"
+                  className="bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 transition-all duration-300 p-4 md:p-5 rounded-xl md:rounded-2xl text-left font-semibold text-sm md:text-base"
                 >
                   {option}
                 </button>
