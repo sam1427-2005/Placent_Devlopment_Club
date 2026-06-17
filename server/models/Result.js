@@ -2,16 +2,27 @@ const mongoose = require("mongoose")
 
 const resultSchema = new mongoose.Schema({
   studentName: String,
+
   studentEmail: String,
+
   branch: String,
+
   year: String,
 
   testId: String,
+
   testTitle: String,
 
   score: Number,
+
   totalQuestions: Number,
+
   warnings: Number,
+
+  allowedRetest: {
+    type: Boolean,
+    default: false,
+  },
 
   submittedAt: {
     type: Date,
