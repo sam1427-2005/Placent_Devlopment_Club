@@ -15,19 +15,76 @@ export default function TestPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch(`https://login-pdc.onrender.com/api/tests/${id}`)
-      .then((res) => res.json())
-      .then((data) => {
+    const loadTest = async () => {
+      try {
+        const email = localStorage.getItem("studentEmail")
+
+        if (!email) {
+          alert("Please login first")
+          window.location.href = "/login"
+          return
+        }
+
+        const checkRes = await fetch(
+          `https://login-pdc.onrender.com/api/results/check/${id}/${email}`
+        )
+
+        const checkData = await checkRes.json()
+
+        if (checkData.attempted) {
+          alert(
+            "You have already attempted this test. Contact admin for retest permission."
+          )
+          window.location.href = "/dashboard"
+          return
+        }
+
+        await fetch("https://login-pdc.onrender.com/api/active/join", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            studentName: localStorage.getItem("studentName"),
+            studentEmail: localStorage.getItem("studentEmail"),
+            branch: localStorage.getItem("studentBranch"),
+            year: localStorage.getItem("studentYear"),
+            testId: id,
+          }),
+        })
+
+        const testRes = await fetch(
+          `https://login-pdc.onrender.com/api/tests/${id}`
+        )
+
+        const data = await testRes.json()
+
         setQuestions(data.questions || [])
         setTimeLeft(data.duration || 300)
         setTestTitle(data.title || "Online Aptitude Test")
         setLoading(false)
-      })
-      .catch((err) => {
+      } catch (err) {
         console.log(err)
         setLoading(false)
-      })
+      }
+    }
+
+    loadTest()
   }, [id])
+
+  const removeActiveUser = async () => {
+    const email = localStorage.getItem("studentEmail")
+
+    if (!email) return
+
+    try {
+      await fetch(`https://login-pdc.onrender.com/api/active/leave/${email}/${id}`, {
+        method: "DELETE",
+      })
+    } catch (err) {
+      console.log(err)
+    }
+  }
 
   const submitResult = async (finalScore, finalWarnings = warnings) => {
     if (submitted) return
@@ -47,13 +104,22 @@ export default function TestPage() {
     }
 
     try {
-      await fetch("https://login-pdc.onrender.com/api/results/submit", {
+      const res = await fetch("https://login-pdc.onrender.com/api/results/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(resultData),
       })
+
+      const data = await res.json()
+
+      await removeActiveUser()
+
+      if (!res.ok) {
+        alert(data.message || "Result submit failed")
+        window.location.href = "/dashboard"
+      }
     } catch (err) {
       console.log(err)
     }
@@ -74,6 +140,25 @@ export default function TestPage() {
   const enterFullScreen = () => {
     document.documentElement.requestFullscreen().catch(() => {})
   }
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      const email = localStorage.getItem("studentEmail")
+
+      if (!email) return
+
+      navigator.sendBeacon(
+        `https://login-pdc.onrender.com/api/active/leave/${email}/${id}`
+      )
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload)
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+      removeActiveUser()
+    }
+  }, [id])
 
   useEffect(() => {
     if (timeLeft > 0 && !showResult && questions.length > 0) {
